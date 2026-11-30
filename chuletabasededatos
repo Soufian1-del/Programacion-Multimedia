@@ -1,0 +1,40 @@
+public async Task AddNewPersonAsync(string name, string ageText, DateTime birthDate, bool isActive,
+                                    bool receiveNotices, string course, double grade)
+{
+    int result = 0;
+    try
+    {
+        // validación previa
+        if (string.IsNullOrEmpty(name))
+            throw new Exception("Valid name required");
+
+        // conversión de la edad aquí dentro
+        if (!int.TryParse(ageText, out int age))
+            throw new Exception("La edad debe ser un número");
+
+        if (age < 0)
+            throw new Exception("Edad no válida");
+
+        // Comprueba que no exista el nombre
+        if (await _context.people.AnyAsync(p => p.Name == name))
+            throw new Exception($"{name} ya existe");
+
+        var person = new Person
+        {
+            Name = name,
+            Age = age,                 // age es el int resultante de TryParse
+            BirthDate = birthDate,
+            IsActive = isActive,
+            ReceiveNotices = receiveNotices,
+            Course = course,
+            Grade = grade
+        };
+        _context.people.Add(person);
+        result = await _context.SaveChangesAsync();
+        StatusMessage = string.Format("{0} record(s) added (Id: {1}, Name: {2})", result, person.Id, name);
+    }
+    catch (Exception ex)
+    {
+        StatusMessage = string.Format("Failed to add {0}. Error: {1}", name, ex.Message);
+    }
+}
